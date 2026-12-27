@@ -314,9 +314,9 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Serve built client when present (optional single-service production deployment)
+// Serve built client when present locally or on Render (Vercel CDN serves client/dist directly)
 const clientDistPath = path.join(__dirname, 'client', 'dist');
-if (fs.existsSync(clientDistPath)) {
+if (!process.env.VERCEL && fs.existsSync(clientDistPath)) {
   app.use(express.static(clientDistPath));
   app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {
     res.sendFile(path.join(clientDistPath, 'index.html'));
@@ -348,9 +348,13 @@ app.use((err, _req, res, _next) => {
   return res.status(500).json({ error: 'Internal server error.' });
 });
 
-app.listen(PORT, () => {
-  const configured = Boolean(getApiKey());
-  console.log(`GenAI backend running on http://localhost:${PORT}`);
-  console.log(`Default model: ${DEFAULT_MODEL}`);
-  console.log(`GEMINI_API_KEY configured: ${configured ? 'yes' : 'no (set it in .env)'}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    const configured = Boolean(getApiKey());
+    console.log(`GenAI backend running on http://localhost:${PORT}`);
+    console.log(`Default model: ${DEFAULT_MODEL}`);
+    console.log(`GEMINI_API_KEY configured: ${configured ? 'yes' : 'no (set it in .env)'}`);
+  });
+}
+
+export default app;
