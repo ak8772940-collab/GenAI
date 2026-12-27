@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import fs from 'fs';
@@ -8,6 +8,9 @@ import { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Load backend/.env explicitly (works whether started from root or backend/)
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
@@ -314,8 +317,8 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// Serve built client when present locally or on Render (Vercel CDN serves client/dist directly)
-const clientDistPath = path.join(__dirname, 'client', 'dist');
+// Serve built frontend when present locally or on Render (Vercel CDN serves frontend/dist directly)
+const clientDistPath = path.join(__dirname, '..', 'frontend', 'dist');
 if (!process.env.VERCEL && fs.existsSync(clientDistPath)) {
   app.use(express.static(clientDistPath));
   app.get(/^(?!\/api(?:\/|$)).*/, (_req, res) => {

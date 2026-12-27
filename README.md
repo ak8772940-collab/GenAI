@@ -2,12 +2,36 @@
 
 A ChatGPT-inspired AI chatbot web application built with React (Vite), Node.js, Express, and the Google Gemini API (`@google/genai`).
 
+## Folder Structure
+
+```text
+GenAI/
+├── frontend/               # React (Vite) frontend
+│   ├── public/
+│   ├── src/
+│   │   ├── components/     # Sidebar, Header, ChatWindow, MessageBubble, ChatInput, SuggestedPrompts, SettingsModal
+│   │   ├── services/       # Backend API client
+│   │   └── utils/          # localStorage helpers
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── backend/                # Node.js + Express + Gemini API backend
+│   ├── server.js
+│   ├── package.json
+│   └── .env.example
+├── api/
+│   └── index.js            # Vercel serverless entrypoint exporting Express app
+├── vercel.json             # Full-stack single-URL Vercel deployment config
+├── render.yaml             # Backend-only Render deployment blueprint
+└── package.json            # Root helper scripts
+```
+
 ## Features
 - Dark ChatGPT-inspired UI (`#212121` main canvas, `#171717` collapsible sidebar)
 - Multiple chat sessions with history persisted in `localStorage`, grouped by date
 - Search conversations, switch between chats, delete chats, and clear all history
-- Model selector (`gemini-helium`, `gemini-3.8-flash`, `gemini-2.5-flash`, `gemini-2.5-pro`, `gemini-flash-latest`)
-- Full multi-turn conversation context sent through the Express backend
+- Model selector (`gemini-3.5-flash-lite` default, `gemini-3.1-flash-lite`)
+- Full multi-turn conversation context sent through the Express backend with 30s timeout protection
 - Markdown rendering with GFM tables, lists, and syntax-highlighted code blocks with copy buttons
 - Copy AI response & Regenerate response actions
 - Stop generation button (`AbortController`)
@@ -18,57 +42,49 @@ A ChatGPT-inspired AI chatbot web application built with React (Vite), Node.js, 
 ## Local Development
 
 ### 1. Configure Environment Variables
-Copy `.env.example` to `.env` in the project root and add your Google Gemini API key:
-
-```bash
-cp .env.example .env
-```
+Copy `backend/.env.example` to `backend/.env` and add your Google Gemini API key:
 
 ```env
 PORT=3001
 GEMINI_API_KEY=your_gemini_api_key_here
-DEFAULT_MODEL=gemini-helium
+DEFAULT_MODEL=gemini-3.5-flash-lite
 CLIENT_ORIGIN=http://localhost:5173
 ```
 
 ### 2. Install Dependencies
 ```bash
-npm install
-npm --prefix client install
+npm run install:all
 ```
 
-### 3. Run Backend and Frontend
-In one terminal (backend on `http://localhost:3001`):
+### 3. Run Backend & Frontend
+Terminal 1 (backend on `http://localhost:3001`):
 ```bash
-npm run dev
+npm run dev:backend
 ```
 
-In a second terminal (frontend on `http://localhost:5173`):
+Terminal 2 (frontend on `http://localhost:5173`):
 ```bash
-npm run dev:client
+npm run dev:frontend
 ```
 
 Vite automatically proxies `/api` requests to `http://localhost:3001` during development.
 
+To run the production build from a single local server (`http://localhost:3001`):
+```bash
+npm run build
+npm start
+```
+
 ## Deployment
 
-### Backend on Render
-1. Push this repository to GitHub.
-2. Create a new **Web Service** on Render (or use the included `render.yaml` Blueprint).
-3. Configure:
-   - **Build Command:** `npm install`
-   - **Start Command:** `npm start`
-   - **Health Check Path:** `/api/health`
-4. Set environment variables in Render:
+### Option A: Single-URL Full-Stack on Vercel (Recommended)
+1. Import `ak8772940-collab/GenAI` on [vercel.com/new](https://vercel.com/new).
+2. Keep **Root Directory** as `./` and set **Application Preset** to **`Other`**.
+3. Add Environment Variables:
    - `GEMINI_API_KEY` — your Google Gemini API key
-   - `DEFAULT_MODEL` — `gemini-helium`
-   - `CLIENT_ORIGIN` — your deployed Vercel URL (e.g. `https://your-app.vercel.app`)
+   - `DEFAULT_MODEL` — `gemini-3.5-flash-lite`
+4. Click **Deploy**. Root `vercel.json` builds `frontend/dist` and routes `/api/*` to `api/index.js`.
 
-### Frontend on Vercel
-1. Import the repository on Vercel and set the **Root Directory** to `client`.
-2. Framework Preset: **Vite** (`npm run build`, output directory `dist`).
-3. Set environment variable in Vercel:
-   - `VITE_API_URL` — your deployed Render backend URL (no trailing slash, e.g. `https://genai-backend.onrender.com`)
-4. Deploy. `client/vercel.json` handles SPA rewrites automatically.
-
-> **Security Note:** Never expose your Gemini API key in frontend code or `VITE_*` variables. If you previously committed a hardcoded API key in `LLM.js`, rotate it in Google AI Studio and move it into `.env`.
+### Option B: Separate Backend on Render + Frontend on Vercel
+- **Render (Backend):** Set Root Directory to `backend` (or use `render.yaml`), `npm install` / `npm start`, env vars `GEMINI_API_KEY`, `DEFAULT_MODEL`, `CLIENT_ORIGIN`.
+- **Vercel (Frontend):** Set Root Directory to `frontend`, Vite preset, env var `VITE_API_URL` pointing to your Render backend URL.
